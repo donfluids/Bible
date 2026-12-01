@@ -86,7 +86,7 @@ const MALAYALAM: Source = {
     { label: 'Malayalam Wikisource', url: 'https://ml.wikisource.org/wiki/സത്യവേദപുസ്തകം' },
   ],
   modifications:
-    'Titus 2–3, duplicated from Titus 1 in the source, restored from the 1910 text (Malayalam Wikisource, public domain); 19 spelling errors corrected; extraneous text at Titus 1:1, five illustration captions and two section headings removed; the five book headings of the Psalms omitted. The modified text is distributed under CC BY-SA 4.0.',
+    'Titus 2–3, duplicated from Titus 1 in the source, restored from the 1910 text (Malayalam Wikisource, public domain); 19 spelling errors corrected; extraneous text at Titus 1:1, five illustration captions and two section headings removed; the five book headings of the Psalms omitted. When the reader chooses, the text is shown in Manglish (the Malayalam in English letters), transliterated by the app. The modified text is distributed under CC BY-SA 4.0.',
 };
 
 const MALAYALAM_IRV: Source = {
@@ -95,7 +95,7 @@ const MALAYALAM_IRV: Source = {
   licence: CC_BY_SA,
   source: [{ label: 'eBible.org (mal)', url: 'https://ebible.org/find/details.php?id=mal' }],
   modifications:
-    "The translators' introduction and outline before each book, and section headings, omitted; book names taken from each book's running head; two verses printed as one (\u201c\\v 30-31\u201d) kept under the first, the second marked as joined to it. The modified text is distributed under CC BY-SA 4.0.",
+    "The translators' introduction and outline before each book, and section headings, omitted; book names taken from each book's running head; two verses printed as one (\u201c\\v 30-31\u201d) kept under the first, the second marked as joined to it. When the reader chooses, the text is shown in Manglish (the Malayalam in English letters), transliterated by the app. The modified text is distributed under CC BY-SA 4.0.",
 };
 
 // Biblica's terms for a changed copy: the Biblica\u00ae trademark removed from it, the changes
@@ -110,7 +110,7 @@ const MALAYALAM_OMCV: Source = {
     { label: 'open.bible', url: 'https://open.bible' },
   ],
   modifications:
-    'Section headings omitted; verses printed together (\u201c\\v 17-18\u201d) kept under the first, the others marked as joined to it; links from the words to the Hebrew and Greek added. As a changed copy it is shown without the Biblica\u00ae trademark. The modified text is distributed under CC BY-SA 4.0.',
+    'Section headings omitted; verses printed together (\u201c\\v 17-18\u201d) kept under the first, the others marked as joined to it; links from the words to the Hebrew and Greek added. As a changed copy it is shown without the Biblica\u00ae trademark. When the reader chooses, the text is shown in Manglish (the Malayalam in English letters), transliterated by the app. The modified text is distributed under CC BY-SA 4.0.',
 };
 
 const MALAYALAM_LINKS: Source = {

@@ -29,6 +29,8 @@ export interface Settings {
   keepAwake: boolean;
   /** The words of Jesus in burgundy, where the Bible marks them. */
   redLetters: boolean;
+  /** Malayalam Bibles drawn in Manglish (Malayalam in English letters, src/manglish.ts). */
+  manglish: boolean;
   /** On a wide screen (a tablet, or a phone on its side), the edition's own Bible and the KJV side by side. */
   sideBySide: boolean;
   /** Study tools on: tappable words, the Hebrew or Greek words, cross references, parallels, Compare, introductions. Off is a plain reader. */
@@ -88,6 +90,7 @@ const BASE_DEFAULTS: Omit<Settings, 'translation' | 'language'> = {
   highlightStyle: 'soft',
   keepAwake: false,
   redLetters: true,
+  manglish: false,
   sideBySide: true,
   study: true,
   readSpeed: 1,
@@ -233,8 +236,8 @@ export function SettingsProvider({ edition, children }: { edition: Edition; chil
   // a change reaches every verse, memoised or not, while a chapter is open.
   const systemDark = useColorScheme() === 'dark';
   const display = useMemo(
-    () => ({ theme: settings.theme, serif: settings.serif, language: settings.language, highlightStyle: settings.highlightStyle, redLetters: settings.redLetters, systemDark }),
-    [settings.theme, settings.serif, settings.language, settings.highlightStyle, settings.redLetters, systemDark],
+    () => ({ theme: settings.theme, serif: settings.serif, language: settings.language, highlightStyle: settings.highlightStyle, redLetters: settings.redLetters, manglish: settings.manglish, systemDark }),
+    [settings.theme, settings.serif, settings.language, settings.highlightStyle, settings.redLetters, settings.manglish, systemDark],
   );
   return (
     <SettingsContext.Provider value={value}>
@@ -259,6 +262,8 @@ export interface DisplaySettings {
   language: Language;
   highlightStyle: HighlightStyle;
   redLetters: boolean;
+  /** Malayalam Bibles in Manglish. */
+  manglish: boolean;
   /** The phone is in dark mode. */
   systemDark: boolean;
 }

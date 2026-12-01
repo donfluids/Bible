@@ -46,7 +46,8 @@ import type { Spot } from '../components/Hint';
 import type { Settings } from '../settings';
 import { getPlace, moveMainReader, savePlaceNow, selectBook, selectChapter, selectLastChapters, updatePlace, usePlace } from '../place';
 import type { Position } from '../place';
-import { MAX_CONTENT_WIDTH, bookName, flattenVerse, formatRef, parseSegments, shareText } from '../text';
+import { MAX_CONTENT_WIDTH, bookName, flattenVerse, formatRef, parseSegments, shareRef, shareText } from '../text';
+import { shownLineHeight, shownScript, shownText, showsManglish } from '../shownText';
 import { useTheme } from '../theme';
 import { useWriteToUs } from '../writeToUs';
 import { FEEDBACK_NEVER, feedbackCardDue, feedbackLater } from '../feedback';
@@ -204,7 +205,7 @@ let lastMarkColor: HighlightColor = 'yellow';
 // Height of the band at the top and bottom of the text where a marking finger scrolls it.
 const SCROLL_BAND = 56;
 /** An Indian Bible's language, in English, under its name in the four-language app's list. */
-const LANGUAGE_IN_ENGLISH: Partial<Record<TranslationId, string>> = { MAL: 'Malayalam', TAM: 'Tamil', HIN: 'Hindi' };
+const LANGUAGE_IN_ENGLISH: Partial<Record<TranslationId, string>> = { MAL: 'Malayalam', MALM: 'Malayalam', TAM: 'Tamil', HIN: 'Hindi' };
 
 function KeepAwake() {
   useKeepAwake();
@@ -271,6 +272,8 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
   // On a wide screen the edition's own Bible stands on the left and the KJV beside it,
   // verse by verse (Settings: side by side). Marker mode keeps one column. In the
   // four-language app the Indian Bible is the one open or read last (src/edition.ts).
+  // The Bible's text in Manglish: the Manglish Bible, or a Malayalam one by the setting.
+  const manglishOn = showsManglish(translation, settings.manglish);
   const multilingual = isMultilingual(edition);
   const nativeBible = pairedBible(edition, translation, settings.lastIndian, settings.language);
   // Side by side pairs an Indian Bible with an English one; in the four-language app, before
@@ -1203,7 +1206,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
   const bookmarkKey = (v: VerseRow) => `${v.book}:${v.chapter}:${v.verse}`;
   const bookmarked = useMemo(() => new Set(bookmarks.map((b) => `${b.book}:${b.chapter}:${b.verse}`)), [bookmarks]);
 
-  const verseForClipboard = (v: VerseRow) => shareText(books, v, translation, flattenVerse(v.text));
+  const verseForClipboard = (v: VerseRow) => shareText(books, v, translation, flattenVerse(shownText(v.text, manglishOn)), manglishOn);
 
   const copyVerse = async (v: VerseRow) => {
     setActions(null);
@@ -1301,9 +1304,8 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
   /** The selected verses' words, each after its number, then their reference and Bible. */
   const selectionText = () => {
     if (selected.length === 1) return verseForClipboard(selected[0]);
-    const body = selected.map((v) => `${v.verse} ${flattenVerse(v.text)}`).join(' ');
-    const bible = translation === 'MAL' ? 'സത്യവേദപുസ്തകം' : translation === 'TAM' || translation === 'HIN' ? 'IRV' : translation;
-    return `${body}\n— ${selectionRef(selected)} (${bible})`;
+    const body = selected.map((v) => `${v.verse} ${flattenVerse(shownText(v.text, manglishOn, !v.continues))}`).join(' ');
+    return `${body}\n— ${shareRef(selectionRef(selected), translation, manglishOn)}`;
   };
   const copySelection = async () => {
     const text = selectionText();
@@ -1417,7 +1419,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
     return () => sub.remove();
   }, []);
 
-  const scriptFont = scriptureFont(translationInfo(translation).script, settings.serif) ?? theme.font;
+  const scriptFont = scriptureFont(shownScript(translation, settings.manglish), settings.serif) ?? theme.font;
 
   const toggleExpanded = useCallback((verse: number) => {
     setExpanded((prev) => {
@@ -1449,15 +1451,15 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
           <Text
             accessibilityRole="header"
             allowFontScaling={false}
-            style={[styles.heading, { color: theme.muted, fontSize: fontSize - 3, fontFamily: scriptFont }, !!translationInfo(translation).script && styles.headingMalayalam]}
+            style={[styles.heading, { color: theme.muted, fontSize: fontSize - 3, fontFamily: scriptFont }, !!shownScript(translation, settings.manglish) && styles.headingMalayalam]}
           >
-            {item.text}
+            {shownText(item.text, manglishOn)}
           </Text>
         );
       }
       if (item.kind === 'para') {
         return (
-          <Text allowFontScaling={false} style={[styles.para, { fontSize, lineHeight: textLineHeight(fontSize, translationInfo(translation).lineHeight), color: theme.text, fontFamily: scriptFont }]}>
+          <Text allowFontScaling={false} style={[styles.para, { fontSize, lineHeight: textLineHeight(fontSize, shownLineHeight(translation, settings.manglish)), color: theme.text, fontFamily: scriptFont }]}>
             {item.verses.map((v, i) => {
               const color = highlights[bookmarkKey(v)];
               return (
@@ -1500,7 +1502,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
             <MarkableVerse
               verse={v}
               fontSize={fontSize}
-              lineHeight={textLineHeight(fontSize, translationInfo(translation).lineHeight)}
+              lineHeight={textLineHeight(fontSize, shownLineHeight(translation, settings.manglish))}
               font={scriptFont}
               theme={theme}
               marks={verseMarks.get(v.verse) ?? NO_MARKS}
@@ -1508,6 +1510,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
               selectionColor={markTool === 'erase' || !markTool ? theme.border : theme.marks[markTool]}
               selectionText={markTool === 'erase' || !markTool ? theme.text : theme.markText}
               highlighted={!!mark}
+              manglish={manglishOn}
               register={registerWord}
             />
           </View>
@@ -1520,7 +1523,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
         <ReaderVerse
           verse={v}
           fontSize={fontSize}
-          lineHeight={textLineHeight(fontSize, translationInfo(translation).lineHeight)}
+          lineHeight={textLineHeight(fontSize, shownLineHeight(translation, settings.manglish))}
           theme={theme}
           translation={translation}
           interlinear={interlinear && !sideBySide}
@@ -2129,7 +2132,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
         {actions ? (
           <>
             <Text style={[styles.actionsPreview, { color: theme.muted, fontFamily: scriptFont }]} numberOfLines={1}>
-              {flattenVerse(actions.text)}
+              {flattenVerse(shownText(actions.text, manglishOn))}
             </Text>
             <View style={styles.actionButtons}>
               <ActionButton icon="content_copy" label={t('actCopy')} onPress={() => copyVerse(actions)} />
@@ -2273,8 +2276,8 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
                 >
                   <Text allowFontScaling={false} style={[styles.crossRef, { color: theme.accent, fontSize: Math.max(15, fontSize - 3) }, !!scriptOf(label) && { fontFamily: scriptureFont(scriptOf(label), settings.serif, true), fontWeight: 'normal' }]}>{label}</Text>
                   {c.verses.length ? (
-                    <Text allowFontScaling={false} style={{ color: theme.text, fontSize: Math.max(15, fontSize - 3), lineHeight: textLineHeight(Math.max(15, fontSize - 3), translationInfo(translation).lineHeight), fontFamily: scriptFont }} numberOfLines={4}>
-                      {c.verses.map((v) => flattenVerse(v.text)).join(' ')}
+                    <Text allowFontScaling={false} style={{ color: theme.text, fontSize: Math.max(15, fontSize - 3), lineHeight: textLineHeight(Math.max(15, fontSize - 3), shownLineHeight(translation, settings.manglish)), fontFamily: scriptFont }} numberOfLines={4}>
+                      {c.verses.map((v) => flattenVerse(shownText(v.text, manglishOn, !v.continues))).join(' ')}
                     </Text>
                   ) : null}
                   {c.more > 0 ? <Text style={[styles.crossMore, { color: theme.muted }]}>{t('moreVerses', { n: c.more })}</Text> : null}
@@ -2315,7 +2318,7 @@ export function ReaderScreen({ books, jumpTo, onBack, backLabel, onOpenSearch, o
         {noteEditor ? (
           <View>
             <Text style={[styles.noteVerse, { color: theme.muted, fontFamily: scriptFont }]} numberOfLines={4}>
-              {flattenVerse(noteEditor.verse.text)}
+              {flattenVerse(shownText(noteEditor.verse.text, manglishOn))}
             </Text>
             <TextInput
               value={noteEditor.text}

@@ -17,8 +17,9 @@ import { findReferences } from '../refs';
 import type { FoundRef, TextPiece, VerseCount } from '../refs';
 import { useSettings } from '../settings';
 import { MAX_CONTENT_WIDTH, flattenVerse, formatRef } from '../text';
+import { shownLineHeight, shownScript, shownText, showsManglish } from '../shownText';
 import { useTheme } from '../theme';
-import { textLineHeight, translationInfo } from '../types';
+import { textLineHeight } from '../types';
 import type { Book, Ref, VerseRow } from '../types';
 
 interface Props {
@@ -73,6 +74,8 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
   const [shareSheet, setShareSheet] = useState(false);
   const [editing, setEditing] = useState(!!isNew || (!!page && !page.title.trim() && !page.body.trim()));
   const translation = settings.translation;
+  // Verses of a Malayalam Bible shown in Manglish are quoted in Manglish.
+  const latin = showsManglish(translation, settings.manglish);
   const uiScript = languageScript(settings.language);
 
   // What is typed stays here and goes to the notebook a moment after typing stops, so
@@ -199,7 +202,7 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
   const insertVerse = () => {
     if (!typedRef || !strip) return;
     const shown = strip.rows;
-    const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(v.text)}` : flattenVerse(v.text))).join(' ');
+    const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(shownText(v.text, latin, !v.continues))}` : flattenVerse(shownText(v.text, latin, !v.continues)))).join(' ');
     const quote = `\n“${text}${strip.more > 0 ? ' …' : ''}”`;
     const at = typedRef.lineEnd;
     setDraft((d) => ({ ...d, body: d.body.slice(0, at) + quote + d.body.slice(at) }));
@@ -248,7 +251,7 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
   const fontSize = Math.min(settings.fontSize, 22);
   const lineHeight = Math.round(fontSize * 1.55);
   const verseSize = Math.max(14, fontSize - 2);
-  const scriptFont = scriptureFont(translationInfo(translation).script, settings.serif);
+  const scriptFont = scriptureFont(shownScript(translation, settings.manglish), settings.serif);
   const textFont = (text: string) => scriptureFont(scriptOf(text) ?? (text.trim() ? null : uiScript), settings.serif);
 
   const deletePage = () => {
@@ -278,7 +281,7 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
         const { rows: shown, more } = quoted(p.ref);
         if (shown.length === 0) continue;
         anyQuoted = true;
-        const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(v.text)}` : flattenVerse(v.text))).join(' ');
+        const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(shownText(v.text, latin, !v.continues))}` : flattenVerse(shownText(v.text, latin, !v.continues)))).join(' ');
         out.push(`“${text}${more > 0 ? ' …' : ''}”`);
       }
     }
@@ -294,7 +297,7 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
         if (!p.ref) return [];
         const { rows: shown, more } = quoted(p.ref);
         if (shown.length === 0) return [];
-        const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(v.text)}` : flattenVerse(v.text))).join(' ');
+        const text = shown.map((v) => (shown.length > 1 ? `${verseLabel(v, shown)} ${flattenVerse(shownText(v.text, latin, !v.continues))}` : flattenVerse(shownText(v.text, latin, !v.continues)))).join(' ');
         return [{ text, more }];
       }),
     }));
@@ -339,11 +342,11 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
           const label = `${piece.text.trim()} · ${LANGUAGE_WORD[translation] ?? translation}`;
           return (
             <View key={j} style={[styles.quote, { borderLeftColor: theme.accent, backgroundColor: theme.accentSoft }]}>
-              <Text style={{ fontSize: verseSize, lineHeight: textLineHeight(verseSize, translationInfo(translation).lineHeight), color: theme.text, fontFamily: scriptFont }}>
+              <Text style={{ fontSize: verseSize, lineHeight: textLineHeight(verseSize, shownLineHeight(translation, settings.manglish)), color: theme.text, fontFamily: scriptFont }}>
                 {shown.map((v, k) => (
                   <Text key={k}>
                     {shown.length > 1 ? <Text style={{ color: theme.accent, fontSize: verseSize - 4 }}>{`${verseLabel(v, shown)} `}</Text> : null}
-                    {flattenVerse(v.text)}
+                    {flattenVerse(shownText(v.text, latin, !v.continues))}
                     {k < shown.length - 1 ? ' ' : ''}
                   </Text>
                 ))}
@@ -423,7 +426,7 @@ export function NotePageScreen({ id, isNew, books, onOpenRef, onBack }: Props) {
           <View style={{ flex: 1 }}>
             <Text style={[styles.stripRef, { color: theme.accent }]}>{formatRef(books, { book: typedRef.ref.book, chapter: typedRef.ref.chapter, verse: Math.max(1, typedRef.ref.verse) }, translation)}</Text>
             <Text numberOfLines={2} style={[styles.stripText, { color: theme.text, fontFamily: scriptFont }]}>
-              {flattenVerse(strip.rows[0].text)}
+              {flattenVerse(shownText(strip.rows[0].text, latin))}
             </Text>
           </View>
           <Pressable onPress={insertVerse} accessibilityRole="button" style={[styles.stripButton, { borderColor: theme.accent }]}>

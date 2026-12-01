@@ -1,4 +1,4 @@
-export type TranslationId = 'KJV' | 'WEB' | 'BSB' | 'LSV' | 'ASV' | 'MAL' | 'IRV' | 'OMCV' | 'TAM' | 'HIN';
+export type TranslationId = 'KJV' | 'WEB' | 'BSB' | 'LSV' | 'ASV' | 'MAL' | 'IRV' | 'OMCV' | 'TAM' | 'HIN' | 'MALM';
 
 export interface Translation {
   id: TranslationId;
@@ -9,6 +9,10 @@ export interface Translation {
   lineHeight: number;
   /** The Indian script the text is in, which has a typeface of its own (src/fonts.ts). */
   script?: 'ml' | 'ta' | 'hi';
+  /** The Bible whose text this one shows, drawn another way (the Manglish Sathyavedapusthakam is the 1910's text). */
+  source?: TranslationId;
+  /** Drawn in Manglish: the Malayalam in English letters (src/manglish.ts). */
+  manglish?: boolean;
 }
 
 export const TRANSLATIONS: Translation[] = [
@@ -24,6 +28,10 @@ export const TRANSLATIONS: Translation[] = [
   { id: 'ASV', name: 'American Standard Version', tagged: true, lineHeight: 1.55 },
   // Tagged by scripts/align.mjs (machine alignment, confident links only).
   { id: 'MAL', name: 'സത്യവേദപുസ്തകം 1910 (Malayalam)', tagged: true, lineHeight: 1.75, script: 'ml' },
+  // The 1910 in Manglish, for readers who speak Malayalam but do not read its script. Its rows
+  // are the 1910's (dataOf), drawn in English letters; so its word links, notes and words of Jesus
+  // are the 1910's too.
+  { id: 'MALM', name: 'Sathyavedapusthakam (Manglish)', tagged: true, lineHeight: 1.55, source: 'MAL', manglish: true },
   // The Malayalam IRV (a revision of the 1910) and Biblica's Open Malayalam Contemporary
   // Version, in the Malayalam app: linked as the 1910 is (scripts/align.mjs --lang irv, omcv).
   { id: 'IRV', name: 'ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (Malayalam IRV)', tagged: true, lineHeight: 1.75, script: 'ml' },
@@ -48,14 +56,17 @@ export function translationInfo(id: TranslationId): Translation {
   return TRANSLATIONS.find((t) => t.id === id) ?? TRANSLATIONS[0];
 }
 
-/** The translation whose Strong's tags back the concordance: itself if tagged, else the KJV. */
+/** The Bible whose rows a translation reads from the database: its own, or its source's. */
+export const dataOf = (id: TranslationId): TranslationId => translationInfo(id).source ?? id;
+
 /** The English Bibles, whose book names are the English ones of the books table. */
 const ENGLISH: TranslationId[] = ['KJV', 'WEB', 'BSB', 'LSV', 'ASV'];
 export const isEnglish = (id: TranslationId) => ENGLISH.includes(id);
 
-/** The Indian Bibles (Malayalam, Tamil, Hindi): those with a script of their own. */
-export const isIndian = (id: TranslationId) => !!translationInfo(id).script;
+/** The Indian Bibles (Malayalam, Tamil, Hindi): those with a script of their own, and the Manglish one, which is Malayalam. */
+export const isIndian = (id: TranslationId) => !!translationInfo(dataOf(id)).script;
 
+/** The translation whose Strong's tags back the concordance: itself if tagged, else the KJV. */
 export function taggedTranslation(id: TranslationId): TranslationId {
   return translationInfo(id).tagged ? id : 'KJV';
 }
@@ -88,6 +99,10 @@ export interface VerseRow extends Ref {
   para: string;
   /** The words of Jesus where the source marks them: "start,end" offsets into text, spaced. */
   jesus?: string;
+  /** Drawn in Manglish (a verse of the Manglish Bible, src/queries.ts). */
+  manglish?: boolean;
+  /** A Malayalam verse that goes on with the sentence of the verse before (src/queries.ts): in Manglish it starts without a capital. */
+  continues?: boolean;
 }
 
 /** A translators' footnote (kind f) or cross reference (kind x) anchored in a verse. */

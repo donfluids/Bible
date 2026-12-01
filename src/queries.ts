@@ -1,10 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { inflateSync, strFromU8 } from 'fflate';
 import { hindiPattern } from './hindiSearch';
+import { manglish, manglishQueries, startsSentence } from './manglish';
 import { malayalamPattern } from './malayalamSearch';
 import type { MalayalamPattern } from './malayalamSearch';
 import { plainText } from './text';
-import { translationInfo } from './types';
+import { dataOf, translationInfo } from './types';
 import MALAYALAM_SMALL_WORDS from './data/interlinear-ml.json';
 import type { Book, Heading, LexiconHit, Note, OriginalWord, Ref, RelatedWord, Rendering, StrongsEntry, TranslationId, VerseRow } from './types';
 
@@ -16,6 +17,8 @@ export async function getBooks(db: SQLiteDatabase): Promise<Book[]> {
   return books.map((b) => {
     const out: Book = { ...b, names: {} };
     for (const n of names) if (n.book === b.id) out.names[n.translation] = n.name;
+    // The Manglish Bible's names are the 1910's, in English letters.
+    if (out.names.MAL) out.names.MALM = manglish(out.names.MAL);
     return out;
   });
 }
@@ -34,32 +37,41 @@ export async function getChapter(
   const [verses, headings] = await Promise.all([
     db.getAllAsync<VerseRow>(
       'SELECT book, chapter, verse, text, tags, omitted, para, jesus FROM verses WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse',
-      translation,
+      dataOf(translation),
       book,
       chapter,
     ),
     db.getAllAsync<Heading>(
       'SELECT before_verse, text FROM headings WHERE translation = ? AND book = ? AND chapter = ? ORDER BY before_verse',
-      translation,
+      dataOf(translation),
       book,
       chapter,
     ),
   ]);
-  return { verses, headings };
+  if (translationInfo(dataOf(translation)).script === 'ml') {
+    // Where a verse goes on with the sentence before it, its Manglish has no capital at the start.
+    for (let i = 1; i < verses.length; i++) if (!verses[i].omitted && verses[i - 1].verse > 0 && !startsSentence(verses[i - 1].text)) verses[i].continues = true;
+  }
+  if (!translationInfo(translation).manglish) return { verses, headings };
+  return { verses: verses.map(asManglish), headings: headings.map((h) => ({ ...h, text: manglish(h.text) })) };
 }
+
+/** A verse of a Bible drawn in Manglish: VerseText draws it so (src/manglish.ts). */
+const asManglish = (v: VerseRow): VerseRow => ({ ...v, manglish: true });
 
 /** Footnotes and cross references of a chapter, keyed by verse. */
 export async function getNotes(db: SQLiteDatabase, translation: TranslationId, book: number, chapter: number): Promise<Map<number, Note[]>> {
   const rows = await db.getAllAsync<Note>(
     'SELECT verse, n, pos, kind, text FROM notes WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse, n',
-    translation,
+    dataOf(translation),
     book,
     chapter,
   );
   const out = new Map<number, Note[]>();
+  const latin = !!translationInfo(translation).manglish;
   for (const row of rows) {
     const list = out.get(row.verse) ?? [];
-    list.push(row);
+    list.push(latin ? { ...row, text: manglish(row.text) } : row);
     out.set(row.verse, list);
   }
   return out;
@@ -77,7 +89,7 @@ export async function getRenderings(db: SQLiteDatabase, strongs: string, transla
   return db.getAllAsync<Rendering>(
     'SELECT word, count FROM renderings WHERE strongs = ? AND translation = ? ORDER BY count DESC, word',
     strongs,
-    translation,
+    dataOf(translation),
   );
 }
 
@@ -86,7 +98,7 @@ export async function getRenderingRefs(db: SQLiteDatabase, strongs: string, tran
   const row = await db.getFirstAsync<{ refs: Uint8Array | ArrayBuffer }>(
     'SELECT refs FROM renderings WHERE strongs = ? AND translation = ? AND word = ?',
     strongs,
-    translation,
+    dataOf(translation),
     word,
   );
   return row ? decodeRefs(row.refs) : [];
@@ -138,7 +150,7 @@ export async function getConcordance(
   const row = await db.getFirstAsync<{ refs: Uint8Array | ArrayBuffer }>(
     'SELECT refs FROM concordance WHERE strongs = ? AND translation = ?',
     strongs,
-    translation,
+    dataOf(translation),
   );
   return row ? decodeRefs(row.refs) : [];
 }
@@ -151,7 +163,7 @@ export async function getConcordanceCount(
   const row = await db.getFirstAsync<{ count: number }>(
     'SELECT count FROM concordance WHERE strongs = ? AND translation = ?',
     strongs,
-    translation,
+    dataOf(translation),
   );
   return row?.count ?? 0;
 }
@@ -179,7 +191,7 @@ export async function getOriginalCount(db: SQLiteDatabase, strongs: string): Pro
 export async function inTranslation(db: SQLiteDatabase, translation: TranslationId, refs: Ref[]): Promise<Ref[]> {
   const rows = await db.getAllAsync<{ book: number; chapter: number; verse: number; obook: number; ochapter: number; overse: number }>(
     'SELECT book, chapter, verse, obook, ochapter, overse FROM verse_map WHERE translation = ? ORDER BY book, chapter, verse, n',
-    translation,
+    dataOf(translation),
   );
   if (rows.length === 0) return refs;
   const fromKjv = new Map<string, Ref[]>();
@@ -230,7 +242,7 @@ export async function getVerses(
   for (let i = 0; i < refs.length; i += batch) {
     const slice = refs.slice(i, i + batch);
     const values = slice.map(() => '(?, ?, ?)').join(', ');
-    const params: (string | number)[] = [translation];
+    const params: (string | number)[] = [dataOf(translation)];
     for (const r of slice) params.push(r.book, r.chapter, r.verse);
     const rows = await db.getAllAsync<VerseRow>(
       `SELECT book, chapter, verse, text, tags, omitted, para, jesus FROM verses WHERE translation = ? AND (book, chapter, verse) IN (VALUES ${values})`,
@@ -238,7 +250,8 @@ export async function getVerses(
     );
     for (const row of rows) found.set(`${row.book}:${row.chapter}:${row.verse}`, row);
   }
-  return refs.map((r) => found.get(`${r.book}:${r.chapter}:${r.verse}`)).filter((v): v is VerseRow => !!v);
+  const out = refs.map((r) => found.get(`${r.book}:${r.chapter}:${r.verse}`)).filter((v): v is VerseRow => !!v);
+  return translationInfo(translation).manglish ? out.map(asManglish) : out;
 }
 
 const verseCounts = new Map<string, Promise<Map<string, number>>>();
@@ -248,7 +261,7 @@ export function getVerseCounts(db: SQLiteDatabase, translation: TranslationId): 
   let counts = verseCounts.get(translation);
   if (!counts) {
     counts = db
-      .getAllAsync<{ book: number; chapter: number; n: number }>('SELECT book, chapter, MAX(verse) AS n FROM verses WHERE translation = ? GROUP BY book, chapter', translation)
+      .getAllAsync<{ book: number; chapter: number; n: number }>('SELECT book, chapter, MAX(verse) AS n FROM verses WHERE translation = ? GROUP BY book, chapter', dataOf(translation))
       .then((rows) => new Map(rows.map((r) => [`${r.book}:${r.chapter}`, r.n])));
     counts.catch(() => verseCounts.delete(translation));
     verseCounts.set(translation, counts);
@@ -272,6 +285,8 @@ export async function searchText(
   // Joiners a keyboard may add are dropped: the Tamil text has none.
   const cleaned = query.trim().replace(/\s+/g, ' ').replace(/[\u200c\u200d]/g, (c) => (/[\u0b80-\u0bff]/.test(query) ? '' : c));
   if (!cleaned) return [];
+  // English letters in a Malayalam Bible: a search in Manglish.
+  if (translationInfo(dataOf(translation)).script === 'ml' && /[a-z]/i.test(cleaned) && !/[\u0d00-\u0d7f]/.test(cleaned)) return searchManglish(db, translation, cleaned);
   const malayalam = malayalamPattern(cleaned);
   if (malayalam) return searchMalayalam(db, translation, malayalam, stale);
   const hindi = hindiPattern(cleaned);
@@ -279,8 +294,22 @@ export async function searchText(
   const pattern = '%' + cleaned.replace(/[\\%_]/g, (c) => '\\' + c).replace(/'/g, '_') + '%';
   return db.getAllAsync<Ref>(
     "SELECT book, chapter, verse FROM verses WHERE translation = ? AND omitted = 0 AND text LIKE ? ESCAPE '\\' ORDER BY book, chapter, verse",
-    translation,
+    dataOf(translation),
     pattern,
+  );
+}
+
+/**
+ * Search in Manglish ("nithya jeevan"): the verses whose Manglish search keys (built with the
+ * database, scripts/build-db.mjs) hold the query's, so spellings people write either way match.
+ */
+async function searchManglish(db: SQLiteDatabase, translation: TranslationId, query: string): Promise<Ref[]> {
+  const keys = manglishQueries(query);
+  if (keys.length === 0) return [];
+  return db.getAllAsync<Ref>(
+    `SELECT book, chapter, verse FROM manglish_keys WHERE translation = ? AND (${keys.map(() => 'key LIKE ?').join(' OR ')}) ORDER BY book, chapter, verse`,
+    dataOf(translation),
+    ...keys.map((k) => `%${k}%`),
   );
 }
 
@@ -306,7 +335,7 @@ async function searchMalayalam(
     if (stale?.()) return out;
     const rows = await db.getAllAsync<VerseRow>(
       `SELECT book, chapter, verse, text FROM verses WHERE translation = ? AND omitted = 0 AND text LIKE ? ESCAPE '\\'${tighter} AND (book, chapter, verse) > (?, ?, ?) ORDER BY book, chapter, verse LIMIT ?`,
-      translation,
+      dataOf(translation),
       pattern.like,
       ...pattern.alternatives,
       ...after,
@@ -367,7 +396,7 @@ export async function usualWords(db: SQLiteDatabase, translation: TranslationId,
     const part = wanted.slice(i, i + 400);
     const rows = await db.getAllAsync<{ strongs: string; word: string; count: number }>(
       `SELECT strongs, word, count FROM renderings WHERE translation = ? AND strongs IN (${part.map(() => '?').join(', ')})`,
-      translation,
+      dataOf(translation),
       ...part,
     );
     const uses = new Map(
@@ -415,7 +444,7 @@ async function interlinearIn(
   if (!translation) return out;
   const rows = await db.getAllAsync<{ verse: number; obook: number; ochapter: number; overse: number }>(
     'SELECT verse, obook, ochapter, overse FROM verse_map WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse, n',
-    translation,
+    dataOf(translation),
     book,
     chapter,
   );
@@ -593,7 +622,7 @@ function verseMap(db: SQLiteDatabase, translation: TranslationId) {
   let found = forDb.get(translation);
   if (!found) {
     found = db
-      .getAllAsync<MapRow>('SELECT book, chapter, verse, n, obook, ochapter, overse FROM verse_map WHERE translation = ? ORDER BY book, chapter, verse, n', translation)
+      .getAllAsync<MapRow>('SELECT book, chapter, verse, n, obook, ochapter, overse FROM verse_map WHERE translation = ? ORDER BY book, chapter, verse, n', dataOf(translation))
       .then((rows) => {
         const byVerse = new Map<string, MapRow[]>();
         const byKjv = new Map<string, MapRow[]>();
@@ -631,11 +660,11 @@ async function fromKjv(db: SQLiteDatabase, to: TranslationId, kjv: Ref): Promise
   const moved = movedRow ? { book: movedRow.book, chapter: movedRow.chapter, verse: movedRow.verse } : null;
   // A verse no map row names is in its place, unless the Bible leaves it out.
   if (!remapped && !moved) {
-    const row = await db.getFirstAsync<{ omitted: number }>('SELECT omitted FROM verses WHERE translation = ? AND book = ? AND chapter = ? AND verse = ?', to, kjv.book, kjv.chapter, kjv.verse);
+    const row = await db.getFirstAsync<{ omitted: number }>('SELECT omitted FROM verses WHERE translation = ? AND book = ? AND chapter = ? AND verse = ?', dataOf(to), kjv.book, kjv.chapter, kjv.verse);
     return row ? kjv : null;
   }
   if (!remapped) {
-    const row = await db.getFirstAsync<{ omitted: number }>('SELECT omitted FROM verses WHERE translation = ? AND book = ? AND chapter = ? AND verse = ?', to, kjv.book, kjv.chapter, kjv.verse);
+    const row = await db.getFirstAsync<{ omitted: number }>('SELECT omitted FROM verses WHERE translation = ? AND book = ? AND chapter = ? AND verse = ?', dataOf(to), kjv.book, kjv.chapter, kjv.verse);
     if (row && !row.omitted) return kjv;
   }
   return moved;

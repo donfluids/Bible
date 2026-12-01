@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { wordsOf } from '../marks';
+import { toManglish } from '../manglish';
 import type { Theme } from '../theme';
 import type { HighlightColor, VerseRow } from '../types';
 
@@ -27,6 +28,8 @@ interface Props {
   selectionText: string;
   /** The whole verse stands on a highlight colour. */
   highlighted: boolean;
+  /** The verse is drawn in Manglish: each word in English letters, at its Malayalam offsets. */
+  manglish?: boolean;
   register: (key: string, slot: WordSlot | null) => void;
 }
 
@@ -36,8 +39,13 @@ interface Props {
  * like the next one takes the space between them into its colour, so a marked run
  * reads as one stroke as it does outside marker mode.
  */
-export const MarkableVerse = memo(function MarkableVerse({ verse, fontSize, lineHeight, font, theme, marks, selection, selectionColor, selectionText, highlighted, register }: Props) {
-  const words = useMemo(() => wordsOf(verse.text), [verse.text]);
+export const MarkableVerse = memo(function MarkableVerse({ verse, fontSize, lineHeight, font, theme, marks, selection, selectionColor, selectionText, highlighted, manglish = false, register }: Props) {
+  const words = useMemo(() => {
+    const found = wordsOf(verse.text);
+    if (!manglish) return found;
+    const latin = toManglish(verse.text, !verse.continues);
+    return found.map((w) => ({ ...w, text: latin.text.slice(latin.at[w.start], latin.at[w.end]) }));
+  }, [verse.text, verse.continues, manglish]);
   const gap = Math.round(fontSize * 0.28);
   // Each word's colour: the part being marked now over a saved mark.
   const selectedAt = words.map((w) => !!selection && w.start < selection[1] && w.end > selection[0]);

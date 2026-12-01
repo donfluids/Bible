@@ -21,6 +21,7 @@ import { useT } from '../i18n';
 import { getVerses } from '../queries';
 import { tellSaveFailed, useSettings } from '../settings';
 import { MAX_CONTENT_WIDTH, flattenVerse, formatRef } from '../text';
+import { shownText, showsManglish } from '../shownText';
 import { useTheme } from '../theme';
 import type { Book, Ref, TranslationId, VerseRow } from '../types';
 
@@ -98,10 +99,12 @@ export function CardScreen({ books, at, translation, onBack }: Props) {
   }, [db, translation, at.book, at.chapter, at.verse]);
 
   const shown = verses.slice(0, count);
-  const text = shown.map((v) => flattenVerse(v.text)).join(' ');
+  // A Malayalam Bible shown in Manglish gives its card in Manglish too.
+  const latin = showsManglish(translation, settings.manglish);
+  const text = shown.map((v) => flattenVerse(shownText(v.text, latin, !v.continues))).join(' ');
   const first = shown[0];
   const last = shown[shown.length - 1];
-  const reference = first ? (shown.length > 1 ? `${formatRef(books, first, translation)}–${last.verse}` : formatRef(books, first, translation)) : '';
+  const reference = shownText(first ? (shown.length > 1 ? `${formatRef(books, first, translation)}–${last.verse}` : formatRef(books, first, translation)) : '', latin);
   const { design, lightWords } = lookDesign(look);
   const change = (patch: Partial<CardLook>) => setLook((l) => ({ ...l, ...patch }));
 

@@ -231,6 +231,12 @@ export function SettingsScreen({ onBack, onOpenLicences, onOpenWhy, onOpenPrivac
           </SwitchRow>
           {/* Red letters: every Bible has them (scripts/lib/red-letters.mjs for those whose sources do not mark them). */}
           <SwitchRow style={[styles.row, divider]} title={t('redLetters')} value={settings.redLetters} onChange={(v) => update({ redLetters: v })} />
+          {/* Manglish: the Malayalam Bibles in English letters (src/manglish.ts); the Manglish Bible is always so. */}
+          {EDITION.translations.some((id) => translationInfo(id).script === 'ml') ? (
+            <SwitchRow style={[styles.row, divider]} title={t('manglish')} value={settings.manglish} onChange={(v) => update({ manglish: v })}>
+              <Text style={[styles.rowSub, { color: theme.muted }]}>{t('manglishDetail')}</Text>
+            </SwitchRow>
+          ) : null}
           {nativeTranslation(EDITION) || isMultilingual(EDITION) ? (
             <SwitchRow style={[styles.row, divider]} title={t('sideBySide')} value={settings.sideBySide} onChange={(v) => update({ sideBySide: v })}>
               <Text style={[styles.rowSub, { color: theme.muted }]}>

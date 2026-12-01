@@ -1,6 +1,6 @@
 // The editions and the rules pairing their Bibles, with nothing of the app shell, so the
 // logic tests can load them (src/edition.ts adds the configured edition and its context).
-import { isEnglish, isIndian, translationInfo } from './types';
+import { dataOf, isEnglish, isIndian, translationInfo } from './types';
 import type { TranslationId } from './types';
 
 export type EditionId = 'en' | 'ml' | 'ta' | 'all';
@@ -17,11 +17,11 @@ export interface Edition {
 
 export const EDITIONS: Record<EditionId, Edition> = {
   en: { id: 'en', translations: ['KJV', 'BSB', 'WEB', 'LSV', 'ASV'], defaultTranslation: 'KJV', languages: ['en'] },
-  ml: { id: 'ml', translations: ['MAL', 'IRV', 'OMCV', 'KJV', 'BSB', 'LSV', 'ASV'], defaultTranslation: 'MAL', languages: ['en', 'ml'] },
+  ml: { id: 'ml', translations: ['MAL', 'MALM', 'IRV', 'OMCV', 'KJV', 'BSB', 'LSV', 'ASV'], defaultTranslation: 'MAL', languages: ['en', 'ml'] },
   ta: { id: 'ta', translations: ['TAM', 'KJV', 'BSB', 'LSV', 'ASV'], defaultTranslation: 'TAM', languages: ['en', 'ta'] },
   // The four-language app: every Bible the others carry, and the Hindi. Its interface is
   // English, Malayalam, Tamil or Hindi; the first opening asks which.
-  all: { id: 'all', translations: ['KJV', 'BSB', 'WEB', 'LSV', 'ASV', 'MAL', 'TAM', 'HIN'], defaultTranslation: 'KJV', languages: ['en', 'ml', 'ta', 'hi'] },
+  all: { id: 'all', translations: ['KJV', 'BSB', 'WEB', 'LSV', 'ASV', 'MAL', 'MALM', 'TAM', 'HIN'], defaultTranslation: 'KJV', languages: ['en', 'ml', 'ta', 'hi'] },
 };
 
 /** The edition's own-language Bible (MAL, TAM), if it has exactly one besides the English. */
@@ -31,7 +31,7 @@ export function nativeTranslation(edition: Edition): TranslationId | null {
 }
 
 /** True for an edition with Bibles in more than one Indian language (the four-language app). */
-export const isMultilingual = (edition: Edition) => new Set(edition.translations.filter(isIndian).map((id) => translationInfo(id).script)).size > 1;
+export const isMultilingual = (edition: Edition) => new Set(edition.translations.filter(isIndian).map((id) => translationInfo(dataOf(id)).script)).size > 1;
 
 /** The Indian Bible of an interface language, in an edition that has it. */
 export function bibleOfLanguage(edition: Edition, language: string): TranslationId | null {

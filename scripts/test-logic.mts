@@ -19,6 +19,7 @@ import { inkPageHtml, typedPageHtml } from '../src/pagePdf';
 import { hindiPattern } from '../src/hindiSearch';
 import { matchRanges } from '../src/searchMatch';
 import { malayalamPattern } from '../src/malayalamSearch';
+import { manglish, manglishKey, manglishMatches, manglishQueries, startsSentence, toManglish } from '../src/manglish';
 import { countCrossRefs, getBeside, getCrossRefs, getIntro } from '../src/queries';
 import { findReferences, parseReference } from '../src/refs';
 import { newTestamentFirst, refInScope, scopeCounts } from '../src/searchScope';
@@ -524,6 +525,51 @@ test('side by side: the second Bible, chosen per slot, never the one open', () =
   // A Bible the app does not carry (a backup from another app) is not chosen.
   assert.equal(besideBible(EDITIONS.ta, 'TAM', { ...none, besideIndian: 'IRV' }), 'KJV');
   assert.equal(besideChoice(EDITIONS.all, 'english', { ...none, language: 'hi' }), 'HIN');
+});
+
+// --- Manglish: Malayalam in everyday English letters ---
+test('manglish: everyday spelling', () => {
+  assert.equal(manglish('ആദിയിൽ വചനം ഉണ്ടായിരുന്നു; വചനം ദൈവത്തോടുകൂടെ ആയിരുന്നു; വചനം ദൈവം ആയിരുന്നു.'),
+    'Aadiyil vachanam undaayirunnu; vachanam daivathodukoode aayirunnu; vachanam daivam aayirunnu.');
+  assert.equal(manglish('യഹോവ എന്റെ ഇടയനാകുന്നു'), 'Yahova ente idayanaakunnu');
+  // ന്റ written three ways (the 1910, the IRV with a joiner, the OMCV with a chillu).
+  for (const w of ['എന്റെ', 'എന്‍റെ', 'എൻ്റെ']) assert.equal(manglish(w, false), 'ente', w);
+  // A word ending in ് is said with a short u; ് between consonants is not.
+  assert.equal(manglish('അതുകൊണ്ട് നിങ്ങൾ', false), 'athukondu ningal');
+  assert.equal(manglish('സൃഷ്ടിച്ചു', false), 'srishtichu');
+});
+test('manglish: capitals at sentence starts only', () => {
+  assert.equal(manglish('അവൻ വന്നു. അവൾ പോയി', false), 'avan vannu. Aval poyi');
+  assert.equal(startsSentence('അവൻ വന്നു.'), true);
+  assert.equal(startsSentence('അവൻ വന്നു;'), false);
+  assert.equal(startsSentence(null), true);
+});
+test('manglish: offsets map the Malayalam to the Manglish', () => {
+  const src = 'ലോകത്തെ സ്നേഹിച്ചു.';
+  const m = toManglish(src);
+  assert.equal(m.at.length, src.length + 1);
+  assert.equal(m.at[src.length], m.text.length);
+  for (let k = 1; k < m.at.length; k++) assert.ok(m.at[k] >= m.at[k - 1], `at[${k}]`);
+  // The second word, by its Malayalam offsets.
+  const from = src.indexOf('സ്നേ');
+  assert.equal(m.text.slice(m.at[from], m.at[src.length - 1]), 'snehichu');
+});
+test('manglish: search finds everyday spellings', () => {
+  const src = 'തന്റെ ഏകജാതനായ പുത്രനിൽ വിശ്വസിക്കുന്ന ഏവനും നശിച്ചുപോകാതെ നിത്യജീവൻ പ്രാപിക്കേണ്ടതിന്നു ദൈവം അവനെ നല്കുവാൻ തക്കവണ്ണം ലോകത്തെ സ്നേഹിച്ചു.';
+  const found = (q: string) => manglishMatches(src, q).map(([a, b]) => src.slice(a, b));
+  assert.deepEqual(found('snehichu'), ['സ്നേഹിച്ചു']);
+  assert.deepEqual(found('snehicchu'), ['സ്നേഹിച്ചു']);
+  assert.deepEqual(found('nithya jeevan'), ['നിത്യജീവൻ']);
+  assert.deepEqual(found('jivan'), ['ജീവൻ']);
+  assert.deepEqual(found('loakam'), []);
+  assert.equal(manglishKey('Daivathinte').key, manglishKey('deivathinte').key.replace('ei', 'ai'));
+  // A word typed as one is not found across two ("avante yeshu" has no "teye").
+  assert.deepEqual(manglishMatches('അവന്റെ യേശു', 'teye'), []);
+  // Words typed apart are found written together, and the other way only as typed.
+  assert.deepEqual(manglishQueries('nithya jeevan'), ['nitya jivan', 'nityajivan']);
+  // The end of a match is the end of its word, not a letter of the next ("lokathe ekajaathan").
+  const both = 'ലോകത്തെ ഏകജാതൻ';
+  assert.deepEqual(manglishMatches(both, 'lokathe').map(([a, b]) => both.slice(a, b)), ['ലോകത്തെ']);
 });
 
 // --- Words of Jesus: the ranges kept from the sources' \\wj (needs the built databases) ---

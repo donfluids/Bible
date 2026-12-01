@@ -7,6 +7,7 @@ import { ICON_FONT_FAMILY, iconChar } from './Icon';
 import { useDisplaySettings } from '../settings';
 import { PILCROW, parseSegments } from '../text';
 import { matchRanges } from '../searchMatch';
+import { manglishMatches, toManglish } from '../manglish';
 import { useTheme } from '../theme';
 import { textLineHeight, translationInfo } from '../types';
 import type { HighlightColor, Note, Segment, TranslationId, VerseRow, WordPick } from '../types';
@@ -105,7 +106,18 @@ export const VerseText = memo(function VerseText({
   const redLetters = display?.redLetters ?? true;
   const segments = useMemo(() => parseSegments(verse), [verse]);
   const selectedStart = useSelectedStart(selectionTranslation, verse.book, verse.chapter, verse.verse);
-  const ranges = useMemo(() => (highlightText ? matchRanges(verse.text, highlightText) : []), [verse.text, highlightText]);
+  // A Malayalam verse in Manglish (the Manglish Bible, or every Malayalam Bible by the setting):
+  // drawn in English letters, with everything about it still at its Malayalam offsets.
+  const latin = useMemo(
+    () => ((verse.manglish || display?.manglish) && scriptOf(verse.text) === 'ml' ? toManglish(verse.text, !verse.continues) : null),
+    [verse.manglish, display?.manglish, verse.text, verse.continues],
+  );
+  const ranges = useMemo(
+    // A search in English letters in a Malayalam Bible is a Manglish one (src/queries.ts), found in the Malayalam however it is drawn.
+    () =>
+      !highlightText ? [] : scriptOf(verse.text) === 'ml' && /[a-z]/i.test(highlightText) && !scriptOf(highlightText) ? manglishMatches(verse.text, highlightText) : matchRanges(verse.text, highlightText),
+    [verse.text, highlightText],
+  );
   // Words the translators supplied, in square brackets (the LSV throughout, the KJV once):
   // drawn lighter and in italics, as printed Bibles set them, the brackets left out. Only in
   // English: in the Malayalam and Hindi Bibles brackets mark words not in every manuscript,
@@ -120,7 +132,7 @@ export const VerseText = memo(function VerseText({
   const supplied = useMemo(() => (scriptOf(verse.text) ? [] : [...verse.text.matchAll(/\[[^[\]]*\]/g)].map((m) => [m.index!, m.index! + m[0].length] as [number, number])), [verse.text]);
   const isTitle = verse.verse === 0;
   // The verse's own script decides its face and spacing (Compare shows two at once).
-  const script = scriptOf(verse.text);
+  const script = latin ? null : scriptOf(verse.text);
   const font = scriptureFont(script, serif) ?? theme.font;
   const bold = script ? { fontFamily: scriptureFont(script, serif, true) } : { fontWeight: '700' as const };
   // Devanagari reads smaller than Latin at the same size: Hindi gets half a step more.
@@ -145,7 +157,7 @@ export const VerseText = memo(function VerseText({
       >
         {showNumber ? <Text allowFontScaling={scales} style={[styles.number, { fontSize: small }]}>{verse.verse} </Text> : null}
         {/* omitted 2: joined to an earlier verse (\v 17-18), whose number is its text. */}
-        {verse.omitted === 2 ? t('joinedVerse', { verse: verse.text }) : `${t('omitted')} ${verse.text}`}
+        {verse.omitted === 2 ? t('joinedVerse', { verse: verse.text }) : `${t('omitted')} ${latin?.text ?? verse.text}`}
       </Text>
     );
   }
@@ -158,7 +170,8 @@ export const VerseText = memo(function VerseText({
     // is the space or em space some Bibles start a verse with (a paragraph indent in the
     // source), which would leave a wide gap after the verse number.
     const drawn = (piece: string, from: number) => {
-      const plain = piece.replace(PILCROW, '');
+      const shown = latin ? latin.text.slice(latin.at[from], latin.at[from + piece.length]) : piece;
+      const plain = shown.replace(PILCROW, '');
       return from === 0 ? plain.replace(LEADING_SPACE, '') : plain;
     };
     const end = start + text.length;

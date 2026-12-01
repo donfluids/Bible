@@ -343,6 +343,8 @@ const en = {
   keepAwake: 'Keep screen awake',
   keepAwakeDetail: 'While the app is open',
   redLetters: 'Words of Jesus in red',
+  manglish: 'Malayalam in English letters (Manglish)',
+  manglishDetail: 'The Malayalam Bibles in English letters, as typed on a phone: “Aadiyil vachanam undaayirunnu.” Book names and menus stay as they are.',
   sideBySide: 'Side by side',
   sideBySideDetail: 'Two Bibles side by side on a tablet or a phone turned sideways',
   swapBibles: 'Swap the two Bibles',
@@ -927,6 +929,8 @@ const ml: Record<StringKey, string> = {
   keepAwake: 'സ്ക്രീൻ അണയാതിരിക്കട്ടെ',
   keepAwakeDetail: 'ആപ്പ് തുറന്നിരിക്കുമ്പോൾ',
   redLetters: 'യേശുവിന്റെ വാക്കുകൾ ചുവപ്പിൽ',
+  manglish: 'മലയാളം ഇംഗ്ലീഷ് അക്ഷരങ്ങളിൽ (മംഗ്ലീഷ്)',
+  manglishDetail: 'മലയാളം ബൈബിളുകൾ ഫോണിൽ ടൈപ്പ് ചെയ്യുന്നതുപോലെ ഇംഗ്ലീഷ് അക്ഷരങ്ങളിൽ: “Aadiyil vachanam undaayirunnu.” പുസ്തകങ്ങളുടെ പേരുകളും മെനുകളും മാറുന്നില്ല.',
   sideBySide: 'അടുത്തടുത്ത്',
   sideBySideDetail: 'ടാബ്‌ലെറ്റിലോ ഫോൺ ചരിച്ചുപിടിക്കുമ്പോഴോ രണ്ടു ബൈബിളുകൾ അടുത്തടുത്ത്',
   swapBibles: 'രണ്ടു ബൈബിളുകളും പരസ്പരം മാറ്റുക',
@@ -1509,6 +1513,8 @@ const ta: Record<StringKey, string> = {
   keepAwake: 'திரையை அணையாமல் வை',
   keepAwakeDetail: 'செயலி திறந்திருக்கும் வரை',
   redLetters: 'இயேசுவின் வார்த்தைகள் சிவப்பில்',
+  manglish: 'மலையாளம் ஆங்கில எழுத்துகளில் (மங்கிலிஷ்)',
+  manglishDetail: 'மலையாள வேதாகமங்கள் ஆங்கில எழுத்துகளில்: “Aadiyil vachanam undaayirunnu.” புத்தகப் பெயர்களும் பட்டியல்களும் மாறாது.',
   sideBySide: 'அருகருகே',
   sideBySideDetail: 'டேப்லெட்டில் அல்லது கைபேசியைச் சாய்த்துப் பிடிக்கும்போது இரண்டு வேதாகமங்கள் அருகருகே',
   swapBibles: 'இரண்டு வேதாகமங்களையும் இடம் மாற்று',
@@ -2093,6 +2099,8 @@ const hi: Record<StringKey, string> = {
   keepAwake: 'स्क्रीन चालू रखें',
   keepAwakeDetail: 'जब तक ऐप खुला है',
   redLetters: 'यीशु के वचन लाल रंग में',
+  manglish: 'मलयालम अंग्रेज़ी अक्षरों में (मंग्लिश)',
+  manglishDetail: 'मलयालम बाइबलें अंग्रेज़ी अक्षरों में: “Aadiyil vachanam undaayirunnu.” पुस्तकों के नाम और मेनू वैसे ही रहते हैं।',
   sideBySide: 'साथ-साथ',
   sideBySideDetail: 'टैबलेट पर या फ़ोन को आड़ा करने पर दो बाइबलें साथ-साथ',
   swapBibles: 'दोनों बाइबलों की जगह बदलें',
@@ -2358,6 +2366,8 @@ export function useT(): (key: StringKey, params?: Record<string, string | number
 
 /** Heading for how a translation renders a word: "In the KJV", "സത്യവേദപുസ്തകത്തിൽ", "IRV-இல்". */
 export function renderingsLabel(language: Language, id: string): string {
+  // The Manglish Bible's words are the 1910's.
+  if (id === 'MALM') id = 'MAL';
   if (language === 'ml') return id === 'MAL' ? 'സത്യവേദപുസ്തകത്തിൽ' : id === 'TAM' ? 'തമിഴ് IRV-യിൽ' : id === 'HIN' ? 'ഹിന്ദി IRV-യിൽ' : id === 'WEB' ? 'WEB-ൽ' : `${id}-യിൽ`;
   if (language === 'ta') return id === 'TAM' ? 'IRV-இல்' : id === 'MAL' ? 'மலையாள வேதாகமத்தில்' : id === 'HIN' ? 'இந்தி IRV-இல்' : `${id}-இல்`;
   if (language === 'hi') return id === 'HIN' ? 'IRV (हिन्दी) में' : id === 'MAL' ? 'सत्यवेदपुस्तकम में' : id === 'TAM' ? 'तमिल IRV में' : `${id} में`;
@@ -2366,6 +2376,7 @@ export function renderingsLabel(language: Language, id: string): string {
 
 /** A translation's short name in English running text: "Search the Sathyavedapusthakam". */
 export function shortName(id: string): string {
+  if (id === 'MALM') return 'Sathyavedapusthakam';
   return id === 'MAL' ? 'Sathyavedapusthakam' : id === 'TAM' ? 'Tamil IRV' : id === 'HIN' ? 'Hindi IRV' : id;
 }
 
@@ -2373,10 +2384,10 @@ export function shortName(id: string): string {
 /** An Indian Bible's name in its own script, and its language's name in that script. */
 // Biblica's open Malayalam text is shown changed (section headings left out, words linked), so,
 // as its licence asks of a changed copy, without the Biblica® trademark (src/licences.ts).
-export const NATIVE_BIBLE_NAME: Partial<Record<string, string>> = { MAL: 'സത്യവേദപുസ്തകം 1910', IRV: 'ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ', OMCV: 'സ്വതന്ത്രം സമകാലിക മലയാളവിവർത്തനം', TAM: 'இண்டியன் ரிவைஸ்டு வெர்ஸன்', HIN: 'इंडियन रिवाइज्ड वर्जन' };
-export const LANGUAGE_WORD: Partial<Record<string, string>> = { MAL: 'മലയാളം', TAM: 'தமிழ்', HIN: 'हिन्दी' };
+export const NATIVE_BIBLE_NAME: Partial<Record<string, string>> = { MAL: 'സത്യവേദപുസ്തകം 1910', IRV: 'ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ', OMCV: 'സ്വതന്ത്രം സമകാലിക മലയാളവിവർത്തനം', TAM: 'இண்டியன் ரிவைஸ்டு வெர்ஸன்', HIN: 'इंडियन रिवाइज्ड वर्जन', MALM: 'Sathyavedapusthakam (Manglish)' };
+export const LANGUAGE_WORD: Partial<Record<string, string>> = { MAL: 'മലയാളം', TAM: 'தமிழ்', HIN: 'हिन्दी', MALM: 'Manglish' };
 /** A short name for an Indian Bible beside others in its language, as KJV or IRV are short names. */
-const SHORT_BIBLE_NAME: Partial<Record<string, string>> = { MAL: 'SV 1910' };
+const SHORT_BIBLE_NAME: Partial<Record<string, string>> = { MAL: 'SV 1910', MALM: 'Manglish' };
 
 /**
  * The label on the Bible button and the search chips: an English Bible's or the IRV's
@@ -2397,6 +2408,7 @@ export function bibleName(language: Language, id: string): string {
 /** A Bible's name in English, for a detail line under its own name. */
 export function englishName(id: string): string {
   if (id === 'MAL') return 'Sathyavedapusthakam 1910';
+  if (id === 'MALM') return 'Sathyavedapusthakam 1910 in English letters';
   if (id === 'IRV') return 'Indian Revised Version';
   if (id === 'OMCV') return 'Open Malayalam Contemporary Version';
   if (id === 'TAM') return 'Indian Revised Version';
@@ -2406,6 +2418,7 @@ export function englishName(id: string): string {
 
 export function translationName(language: Language, id: string): string {
   if (id === 'MAL') return language === 'ml' ? 'സത്യവേദപുസ്തകം 1910' : 'Sathyavedapusthakam 1910 (Malayalam)';
+  if (id === 'MALM') return language === 'ml' ? 'സത്യവേദപുസ്തകം (മംഗ്ലീഷ്)' : 'Sathyavedapusthakam (Manglish)';
   if (id === 'IRV') return language === 'ml' ? 'ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ' : 'Indian Revised Version (Malayalam)';
   if (id === 'OMCV') return language === 'ml' ? 'സ്വതന്ത്രം സമകാലിക മലയാളവിവർത്തനം' : 'Open Malayalam Contemporary Version';
   if (id === 'TAM') return language === 'ta' ? 'இண்டியன் ரிவைஸ்டு வெர்ஸன்' : 'Indian Revised Version (Tamil)';

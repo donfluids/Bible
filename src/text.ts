@@ -1,3 +1,4 @@
+import { manglish } from './manglish';
 import { isEnglish, translationInfo } from './types';
 import type { Book, Ref, Segment, TranslationId, VerseRow } from './types';
 
@@ -60,9 +61,18 @@ export function formatRef(books: Book[], ref: Ref, translation?: TranslationId):
  * their own. English Bibles go by their usual short names; the Malayalam 1910 by its name, the
  * other Indian Bibles by their initials (IRV, OMCV).
  */
-export function shareText(books: Book[], verse: VerseRow, translation: TranslationId, text: string): string {
+export function shareText(books: Book[], verse: VerseRow, translation: TranslationId, text: string, latin = false): string {
+  return `${text}\n— ${shareRef(formatRef(books, verse, translation), translation, latin)}`;
+}
+
+/**
+ * A reference as shared, with its Bible: "യോഹന്നാൻ 3:16 (സത്യവേദപുസ്തകം)". `latin`: the text is
+ * shared in Manglish, and its reference with it ("Yohannaan 3:16 (Sathyavedapusthakam)").
+ */
+export function shareRef(ref: string, translation: TranslationId, latin = false): string {
+  if (latin) return `${manglish(ref)} (${translation === 'MAL' || translation === 'MALM' ? 'Sathyavedapusthakam' : translation})`;
   const bible = translation === 'MAL' ? 'സത്യവേദപുസ്തകം' : translation === 'TAM' || translation === 'HIN' ? 'IRV' : translation;
-  return `${text}\n— ${formatRef(books, verse, translation)} (${bible})`;
+  return `${ref} (${bible})`;
 }
 
 export function refKey(ref: Ref): string {

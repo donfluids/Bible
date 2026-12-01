@@ -4,6 +4,7 @@
 import { Asset } from 'expo-asset';
 import { requireOptionalNativeModule } from 'expo';
 import { CONFIGURED_EDITION } from '../edition';
+import { dataOf } from '../types';
 import type { TranslationId } from '../types';
 import { NOISE, READER, joinPhrases, modelInput, openSpeech, paceFor, wavFile } from './core';
 import type { SpeechFile } from './core';
@@ -34,7 +35,7 @@ let failed = false;
 
 /** Whether this app carries a voice for the translation (and it has not failed here). */
 export function hasBuiltinVoice(translation: TranslationId): boolean {
-  return !!native && !failed && translation === 'MAL' && (CONFIGURED_EDITION.id === 'ml' || CONFIGURED_EDITION.id === 'all');
+  return !!native && !failed && dataOf(translation) === 'MAL' && (CONFIGURED_EDITION.id === 'ml' || CONFIGURED_EDITION.id === 'all');
 }
 
 /** Whether the app's own voice reads the translation, given the voice chosen in Settings. */

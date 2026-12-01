@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { useSQLiteContext } from 'expo-sqlite';
+import { toManglish } from '../manglish';
+import { shownLineHeight, shownScript, showsManglish } from '../shownText';
 import { Header } from '../components/Header';
 import { TabBar, tabBarHeight } from '../components/TabBar';
 import { Toast, useToast } from '../components/Toast';
@@ -15,7 +17,6 @@ import { getVerses } from '../queries';
 import { useSettings } from '../settings';
 import { MAX_CONTENT_WIDTH, formatRef } from '../text';
 import { useTheme } from '../theme';
-import { translationInfo } from '../types';
 import type { Book, HighlightColor, Ref, TextMark, TranslationId, VerseRow, WordPick } from '../types';
 
 interface Props {
@@ -33,14 +34,18 @@ const parseKey = (key: string): Ref => {
 };
 
 /** The words a mark covers, from the verses of its translation. */
-function markedWords(mark: TextMark, verses: Map<string, VerseRow>): string | null {
+function markedWords(mark: TextMark, verses: Map<string, VerseRow>, latin: boolean): string | null {
   const parts: string[] = [];
   for (let v = mark.from.verse; v <= mark.to.verse; v++) {
     const row = verses.get(`${mark.translation}:${mark.book}:${mark.chapter}:${v}`);
     if (!row) return null;
     const start = v === mark.from.verse ? mark.from.offset : 0;
     const end = v === mark.to.verse ? mark.to.offset : row.text.length;
-    parts.push(row.text.slice(start, end));
+    if (latin) {
+      // The same words in Manglish: the mark keeps its Malayalam offsets.
+      const m = toManglish(row.text);
+      parts.push(m.text.slice(m.at[start], m.at[end]));
+    } else parts.push(row.text.slice(start, end));
   }
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
@@ -167,15 +172,15 @@ export function SavedScreen({ books, onOpenRef, onWord }: Props) {
     return m.translation === settings.translation ? range : `${range} · ${m.translation}`;
   };
   const markText = (m: TextMark, color: string | undefined) => {
-    const text = markedWords(m, markVerses);
+    const text = markedWords(m, markVerses, showsManglish(m.translation, settings.manglish));
     if (!text) return null;
-    const script = translationInfo(m.translation).script;
+    const script = shownScript(m.translation, settings.manglish);
     // One block of the mark's colour: a colour behind the text itself leaves bands between the lines.
     return (
       <View style={[styles.markBlock, color ? { backgroundColor: color } : null]}>
         <Text
           numberOfLines={3}
-          style={[{ fontSize: listFont, lineHeight: Math.round(listFont * translationInfo(m.translation).lineHeight), color: color ? theme.markText : theme.text, fontFamily: scriptureFont(script, settings.serif) ?? theme.font }]}
+          style={[{ fontSize: listFont, lineHeight: Math.round(listFont * shownLineHeight(m.translation, settings.manglish)), color: color ? theme.markText : theme.text, fontFamily: scriptureFont(script, settings.serif) ?? theme.font }]}
         >
           {text}
         </Text>
