@@ -70,6 +70,44 @@ planned.
 - Add: "We are aware of the ESV API. Our apps do not connect to the internet, so the text
   would need to be stored on the phone."
 
+### The ESV form, field by field
+
+| Field | Answer |
+|---|---|
+| Name | [your name] |
+| Email | dond@riversresearch.org |
+| Address | Rivers Research LLC, [street, city, state, zip, country] |
+| Phone | [number] |
+| Individual or company | Company |
+| Product or platform type | Mobile app (iPhone and Android) |
+| Title | Vedapusthakam (Malayalam–English study Bible) |
+| Author | Rivers Research LLC |
+| Contents | The description above, first two paragraphs and the list of Bibles |
+| Target audience | Malayalam- and English-speaking Christians in India and abroad who read and study the Bible, including the Hebrew and Greek |
+| Use of ESV | See below |
+| Percentage from the ESV | About 12%: one complete Bible among eight in the app |
+| Individual verse count | The complete Bible, about 31,100 verses |
+| Bible passages | Genesis to Revelation, complete |
+| Whole book | Checked |
+| Edit or revise | Not checked |
+| Publishing plan | The free or non-commercial option, if listed |
+| Sold as a product | Not checked |
+| Digital only | Checked |
+| Print, Audio | Not checked |
+| Distribution channels | Apple App Store and Google Play (links above); the app is free, with no advertising or in-app purchases |
+
+Use of ESV on product/platform:
+
+> The complete ESV text, stored on the phone so it can be read without the internet. It is
+> shown unchanged, with Crossway's copyright notice on the app's Sources screen and after
+> every copied or shared verse. Readers choose it from the app's list of Bibles, read it
+> alone or beside the Malayalam Bible, search it, highlight it and keep notes on it. Its
+> words are linked to the Hebrew and Greek (Strong's numbers) by aligning it with the
+> original-language texts; the ESV wording is not altered. Readers may copy or share single
+> verses and short passages with the reference and the notice, and may have a chapter read
+> aloud by the phone's own text-to-speech voice. We are aware of the ESV API; our app does
+> not connect to the internet, so the text would need to be stored on the phone.
+
 ## NIV — Biblica
 
 - Form: the Biblica Permission Request Form, reached from https://www.biblica.com/permissions/.
